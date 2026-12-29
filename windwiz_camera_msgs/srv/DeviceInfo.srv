@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+
+---
+string device_name
+string serial_number
+string firmware_version
+string physical_port
+string usb_type_descriptor
+int32 camera_count
+int32 imu_count

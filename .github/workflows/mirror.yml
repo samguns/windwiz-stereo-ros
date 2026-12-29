@@ -1,0 +1,38 @@
+name: Mirror from Bitbucket
+
+on:
+  push:
+  delete:
+  schedule:
+    - cron: '0 0 * * *' # Daily at 00:00 UTC (08:00 Shanghai)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bitbucket-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout GitHub repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Synchronize from Bitbucket
+        run: |
+          git remote add bitbucket \
+            https://bitbucket.org/simmir-software/windwiz-stereo-ros.git
+
+          git fetch bitbucket \
+            '+refs/heads/*:refs/remotes/bitbucket/*' \
+            'refs/tags/*:refs/tags/*'
+
+          git push origin \
+            'refs/remotes/bitbucket/*:refs/heads/*'
+
+          git push origin --tags

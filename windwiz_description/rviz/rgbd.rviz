@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: Apache-2.0
+
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+    Property Tree Widget:
+      Expanded:
+        - /Global Options1
+        - /WindWiz RGB-D1
+        - /WindWiz RGB-D1/Display Options1
+        - /WindWiz RGB-D1/Depth Visualization1
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Reference Frame: <Fixed Frame>
+      Value: true
+    - Class: windwiz_rgbd_plugin/RGBD
+      Name: WindWiz RGB-D
+      Enabled: true
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /camera/camera/rgbd
+      Display Options:
+        Show RGB: true
+        Show Depth: true
+        Show Depth Overlay: false
+        Rotate 180°: false
+      Depth Visualization:
+        Min Range (m): 0.1
+        Max Range (m): 5
+        Use Jet Colormap: true
+        Overlay Alpha: 0.5
+      Value: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: camera_color_optical_frame
+    Frame Rate: 30
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Select
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Name: Current View
+      Distance: 3
+      Target Frame: <Fixed Frame>
+    Saved: ~
+Window Geometry:
+  Height: 841
+  Width: 1200
+  Displays:
+    collapsed: false
+  Views:
+    collapsed: false

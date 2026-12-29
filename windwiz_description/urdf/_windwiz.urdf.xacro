@@ -1,0 +1,157 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
+<!--
+  WindWiz stereo camera model.
+
+  Frame names follow the WindWiz ROS driver: <prefix><name>_<suffix>, where the driver uses
+  tf_prefix + camera_name + "_".
+
+  The camera body frame <prefix><name>_link is at the left stereo camera (cam0), with
+  X forward through the lenses, Y to the left, and Z up.
+
+  Camera identity:
+    left stereo camera  = cam0
+    right stereo camera = cam1
+    RGB camera          = cam2
+
+  The mesh vikit_triple_lens.stl is in millimetres. Its lenses face +Z, its width runs along X,
+  and its height runs along Y. The lens at the +X end is the left stereo camera (cam0).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="windwiz_description">
+
+  <xacro:macro name="sensor_windwiz"
+               params="parent
+                       name:=camera
+                       prefix:=''
+                       origin_xyz:='0 0 0'
+                       origin_rpy:='0 0 0'
+                       use_nominal_extrinsics:=true
+                       baseline:=0.080
+                       visual:=mesh
+                       color_xyz:='0 -0.040 0'
+                       imu_xyz:='0 0 0'
+                       imu_rpy:='-1.5707963267948966 0 -1.5707963267948966'
+                       add_plug:=false">
+
+    <xacro:property name="frame_prefix" value="${prefix}${name}_"/>
+    <!-- Optical frame orientation in its body frame: body = R * optical. -->
+    <xacro:property name="optical_rpy" value="-1.5707963267948966 0 -1.5707963267948966"/>
+    <!-- Mesh axes to body axes: mesh Z -> body X, mesh X -> body Y, mesh Y -> body Z. -->
+    <xacro:property name="mesh_rpy" value="1.5707963267948966 0 1.5707963267948966"/>
+    <!-- Places the center of the left stereo lens (cam0), on the front face, at the link origin.
+         Lens center in the mesh: (-0.0268, 0.0154034, 0.0139) m. -->
+    <xacro:property name="mesh_xyz" value="-0.0139 0.0268 -0.0154034"/>
+    <!-- Center of the body bounds in the link frame. -->
+    <xacro:property name="box_xyz" value="-0.0139 -0.0400055 0"/>
+    <!-- Body size: depth along X, width along Y, height along Z. -->
+    <xacro:property name="box_size" value="0.0278 0.105 0.030"/>
+
+    <!-- An unsupported visual value stops Xacro with an error that names the value.
+         Allowed values are 'mesh' and 'box'. -->
+    <xacro:property name="visual_choice"
+                    value="${visual if (visual == 'mesh' or visual == 'box') else sensor_windwiz_visual_must_be_mesh_or_box}"/>
+
+    <link name="${frame_prefix}link">
+      <visual>
+        <origin xyz="${mesh_xyz if visual == 'mesh' else box_xyz}" rpy="${mesh_rpy if visual == 'mesh' else '0 0 0'}"/>
+        <xacro:if value="${visual_choice == 'mesh'}">
+          <geometry>
+            <mesh filename="package://windwiz_description/meshes/vikit_triple_lens.stl" scale="0.001 0.001 0.001"/>
+          </geometry>
+        </xacro:if>
+        <xacro:if value="${visual_choice == 'box'}">
+          <geometry>
+            <box size="${box_size}"/>
+          </geometry>
+        </xacro:if>
+        <material name="${frame_prefix}body">
+          <color rgba="0.72 0.72 0.74 1"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="${box_xyz}" rpy="0 0 0"/>
+        <geometry>
+          <box size="${box_size}"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="${frame_prefix}joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${frame_prefix}link"/>
+      <origin xyz="${origin_xyz}" rpy="${origin_rpy}"/>
+    </joint>
+
+    <!--
+      Nominal sensor frames for viewing the model on its own. When the WindWiz driver publishes
+      calibrated transforms, set use_nominal_extrinsics to false so that the model does not
+      publish conflicting transforms, including the IMU transform read from the camera ROM.
+    -->
+    <xacro:if value="${use_nominal_extrinsics}">
+      <!-- Left stereo camera (cam0). -->
+      <link name="${frame_prefix}left_frame"/>
+      <joint name="${frame_prefix}left_joint" type="fixed">
+        <parent link="${frame_prefix}link"/>
+        <child link="${frame_prefix}left_frame"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+      </joint>
+      <link name="${frame_prefix}left_optical_frame"/>
+      <joint name="${frame_prefix}left_optical_joint" type="fixed">
+        <parent link="${frame_prefix}left_frame"/>
+        <child link="${frame_prefix}left_optical_frame"/>
+        <origin xyz="0 0 0" rpy="${optical_rpy}"/>
+      </joint>
+
+      <!-- Right stereo camera (cam1), offset by the baseline toward the camera's right. -->
+      <link name="${frame_prefix}right_frame"/>
+      <joint name="${frame_prefix}right_joint" type="fixed">
+        <parent link="${frame_prefix}link"/>
+        <child link="${frame_prefix}right_frame"/>
+        <origin xyz="0 -${baseline} 0" rpy="0 0 0"/>
+      </joint>
+      <link name="${frame_prefix}right_optical_frame"/>
+      <joint name="${frame_prefix}right_optical_joint" type="fixed">
+        <parent link="${frame_prefix}right_frame"/>
+        <child link="${frame_prefix}right_optical_frame"/>
+        <origin xyz="0 0 0" rpy="${optical_rpy}"/>
+      </joint>
+
+      <!-- RGB camera (cam2), at the middle lens. -->
+      <link name="${frame_prefix}color_frame"/>
+      <joint name="${frame_prefix}color_joint" type="fixed">
+        <parent link="${frame_prefix}link"/>
+        <child link="${frame_prefix}color_frame"/>
+        <origin xyz="${color_xyz}" rpy="0 0 0"/>
+      </joint>
+      <link name="${frame_prefix}color_optical_frame"/>
+      <joint name="${frame_prefix}color_optical_joint" type="fixed">
+        <parent link="${frame_prefix}color_frame"/>
+        <child link="${frame_prefix}color_optical_frame"/>
+        <origin xyz="0 0 0" rpy="${optical_rpy}"/>
+      </joint>
+
+      <!-- Depth, expressed in the rectified left stereo camera frame. -->
+      <link name="${frame_prefix}depth_frame"/>
+      <joint name="${frame_prefix}depth_joint" type="fixed">
+        <parent link="${frame_prefix}link"/>
+        <child link="${frame_prefix}depth_frame"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+      </joint>
+      <link name="${frame_prefix}depth_optical_frame"/>
+      <joint name="${frame_prefix}depth_optical_joint" type="fixed">
+        <parent link="${frame_prefix}left_optical_frame"/>
+        <child link="${frame_prefix}depth_optical_frame"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+      </joint>
+
+      <!-- IMU optical frame. Nominal only. -->
+      <link name="${frame_prefix}imu_optical_frame"/>
+      <joint name="${frame_prefix}imu_optical_joint" type="fixed">
+        <parent link="${frame_prefix}link"/>
+        <child link="${frame_prefix}imu_optical_frame"/>
+        <origin xyz="${imu_xyz}" rpy="${imu_rpy}"/>
+      </joint>
+    </xacro:if>
+  </xacro:macro>
+</robot>

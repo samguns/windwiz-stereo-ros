@@ -1,0 +1,15 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
+<library path="windwiz_rgbd_plugin">
+  <class
+    name="windwiz_rgbd_plugin/RGBD"
+    type="windwiz_rgbd_plugin::RGBDDisplay"
+    base_class_type="rviz_common::Display"
+  >
+    <description>
+      Displays windwiz_camera_msgs/msg/RGBD from the WindWiz stereo camera as RGB, depth,
+      side by side, or depth overlaid on RGB.
+    </description>
+    <message_type>windwiz_camera_msgs/msg/RGBD</message_type>
+  </class>
+</library>

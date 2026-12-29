@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: Apache-2.0
+
+/**:
+  ros__parameters:
+    serial_no: ""
+    usb_port_id: ""
+    device_type: ""   # regular expression matched against the camera model
+    initial_reset: false
+    apply_timeshift_cam_imu: false
+    unite_imu_method: 1   # 0: no combined imu topic, 1: copy, 2: linear interpolation
+    profile: ""
+    camera_namespace: camera
+    camera_name: camera
+    tf_prefix: ""
+    publish_tf: true
+
+    enable_left: true   # left stereo camera (cam0)
+    enable_right: true   # right stereo camera (cam1)
+    enable_color: true    # RGB camera (cam2)
+    enable_depth: true
+    enable_imu: true
+    enable_rgbd: false
+
+    depth_module.left_profile: "640x400x50"
+    depth_module.right_profile: "640x400x50"
+    depth_module.depth_profile: "640x400x50"
+    rgb_camera.color_profile: "960x540x25"
+
+    depth_module.enable_auto_exposure: true
+    depth_module.exposure: -1   # 1..507, -1 leaves the current value
+    depth_module.gain: -1       # 1..15
+    rgb_camera.enable_auto_exposure: true
+    rgb_camera.exposure: -1     # 8..2146
+    rgb_camera.gain: -1         # 1..72
+    rgb_camera.white_balance_r: 1.54
+    rgb_camera.white_balance_g: 1.0
+    rgb_camera.white_balance_b: 1.68
+    rgb_camera.enable_auto_white_balance: true   # one-time gray-world adjustment, as in windwiz-cam-viewer
+
+    depth_module.preset: default
+    depth_module.preset_file: ""
+    depth_module.downscale: 2
+    depth_module.wls_filter.enable: false
+    depth_module.threshold_filter.enable: false
+    depth_module.spatial_filter.enable: false
+    depth_module.temporal_filter.enable: false
+    depth_module.hole_filling_filter.enable: false
+
+    align_depth.enable: false
+    pointcloud.enable: false
+    pointcloud.stream_filter: color   # texture from the RGB camera (cam2), as RealSense colors its point cloud
+    sync_tolerance_ms: 40.0
+
+    diagnostics_period: 1.0
+    publish_metadata: true
+    rosbag_filename: ""
+    # imu_extrinsics: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]  # x, y, z, roll, pitch, yaw; unset means uncalibrated
+    publish_vslam_compat: false
+    compat_rgb_width: 320
+    compat_rgb_height: 240
