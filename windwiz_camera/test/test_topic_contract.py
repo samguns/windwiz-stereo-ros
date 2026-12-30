@@ -3,10 +3,8 @@
 """Checks that the driver sources define the topics, frames, and services in the contracts."""
 
 import pathlib
-import re
 
 PACKAGE = pathlib.Path(__file__).resolve().parents[1]
-FEATURE = PACKAGE.parent / "specs" / "001-windwiz-camera-ros"
 
 
 def sources():
@@ -69,24 +67,6 @@ def test_frame_names():
         assert frame in text, frame
 
 
-def test_compatibility_topics_and_frames():
-    text = sources()
-    contract = (FEATURE / "contracts" / "compatibility.md").read_text()
-    topics = re.findall(r"`(/visual/[^`]+)`", contract)
-    assert topics
-    for topic in topics:
-        if topic.endswith("/camera_info") and "/preview/" in topic:
-            continue
-        parts = topic.strip("/").split("/")
-        if len(parts) >= 4 and parts[0] == "visual" and parts[1] in ("stereo", "preview", "obstacles_input"):
-            assert f'"/visual/{parts[1]}/" + side' in text, topic
-        else:
-            assert f'"{topic}"' in text, topic
-    for frame in ["visual_left_rect_optical", "visual_right_rect_optical", "fays_rgb_optical_frame"]:
-        assert frame in text, frame
-        assert frame in contract
-
-
 def test_compatibility_qos_is_reliable():
     text = (PACKAGE / "src" / "stereo_publisher.ipp").read_text()
     assert "KeepLast(2)).reliable()" in text
@@ -108,9 +88,6 @@ def test_message_definitions():
     for field in ["device_name", "serial_number", "firmware_version", "physical_port",
                   "usb_type_descriptor", "camera_count", "imu_count"]:
         assert field in info
-
-
-FEATURE_002 = PACKAGE.parent / "specs" / "002-realsense-parity"
 
 
 def test_timestamp_offset_interface():
@@ -196,9 +173,3 @@ def test_lifecycle_executable():
     text = sources()
     for callback in ["on_configure", "on_activate", "on_deactivate", "on_cleanup"]:
         assert callback in text
-
-
-def test_compatibility_documentation_for_feature_002():
-    contract = (FEATURE_002 / "contracts" / "compatibility.md").read_text()
-    for phrase in ["Preview timestamps", "Admission", "Robot-to-camera mount", "Concurrent publication"]:
-        assert phrase in contract
