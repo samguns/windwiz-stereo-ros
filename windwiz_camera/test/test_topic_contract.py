@@ -72,6 +72,19 @@ def test_compatibility_qos_is_reliable():
     assert "KeepLast(2)).reliable()" in text
 
 
+def test_native_sensor_qos_depths():
+    text = (PACKAGE / "src" / "stereo_publisher.ipp").read_text()
+    assert "const auto sensor_qos = rclcpp::QoS(rclcpp::KeepLast(24)).reliable();" in text
+    assert "const auto imu_qos = rclcpp::QoS(rclcpp::KeepLast(256)).reliable();" in text
+    assert 'make_image_publisher(topic("left/image_rect_raw"), sensor_qos, false)' in text
+    assert 'make_image_publisher(topic("right/image_rect_raw"), sensor_qos, false)' in text
+    assert 'make_image_publisher(topic("depth/image_rect_raw"), sensor_qos, true)' in text
+    assert 'make_publisher<sensor_msgs::msg::Imu>(topic("imu"), imu_qos)' in text
+    assert 'make_publisher<sensor_msgs::msg::Imu>(topic("gyro/sample"), imu_qos)' in text
+    assert 'make_publisher<sensor_msgs::msg::Imu>(topic("accel/sample"), imu_qos)' in text
+    assert 'imu_metadata ? imu_qos : sensor_qos' in text
+
+
 def test_launch_files_exist():
     assert (PACKAGE / "launch" / "windwiz_launch.py").exists()
     compat = (PACKAGE / "launch" / "windwiz_vslam_compat.launch.py").read_text()

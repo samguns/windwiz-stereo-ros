@@ -32,7 +32,14 @@ void CameraNodeImpl<BaseNode>::imu_loop() {
     if (batch.empty()) continue;
     std::uint64_t newest = 0;
     for (const auto& s : batch) newest = std::max(newest, s.hw_timestamp_ns);
-    for (const auto& s : batch) publish_imu(s, newest);
+    for (const auto& s : batch) {
+      try {
+        publish_imu(s, newest);
+      } catch (const std::exception& e) {
+        RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
+                             "IMU sample skipped: %s", e.what());
+      }
+    }
   }
 }
 

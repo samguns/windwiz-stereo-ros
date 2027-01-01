@@ -108,7 +108,12 @@ void CameraNodeImpl<BaseNode>::publish_diagnostics() {
 
   array.status.push_back(status);
   device_lock.unlock();
-  diagnostics_pub_->publish(array);
+  try {
+    diagnostics_pub_->publish(array);
+  } catch (const std::exception& e) {
+    RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
+                         "Diagnostics publish skipped: %s", e.what());
+  }
 }
 
 }  // namespace windwiz_camera

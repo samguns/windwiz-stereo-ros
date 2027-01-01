@@ -103,8 +103,10 @@ template <typename BaseNode>
 void CameraNodeImpl<BaseNode>::create_publishers() {
   const std::string node_prefix = std::string(this->get_name()) + "/";
   auto topic = [&node_prefix](const std::string& name) { return node_prefix + name; };
-  // Reliable delivery keeps large image messages intact for best-effort and reliable subscribers.
-  const auto sensor_qos = rclcpp::QoS(rclcpp::KeepLast(5)).reliable();
+  // Reliable delivery keeps large messages intact for best-effort and reliable subscribers.
+  // Image and non-IMU metadata history is 24. Combined, gyro, accel, and IMU metadata keep 256.
+  const auto sensor_qos = rclcpp::QoS(rclcpp::KeepLast(24)).reliable();
+  const auto imu_qos = rclcpp::QoS(rclcpp::KeepLast(256)).reliable();
   const auto latched = rclcpp::QoS(1).transient_local().reliable();
 
   left_raw_pub_ = make_image_publisher(topic("left/image_raw"), sensor_qos, false);
@@ -131,10 +133,10 @@ void CameraNodeImpl<BaseNode>::create_publishers() {
   points_pub_ = make_publisher<sensor_msgs::msg::PointCloud2>(topic("depth/color/points"), sensor_qos);
   rgbd_pub_ = make_publisher<windwiz_camera_msgs::msg::RGBD>(topic("rgbd"), sensor_qos);
   if (unite_imu_method_ != 0) {
-    imu_pub_ = make_publisher<sensor_msgs::msg::Imu>(topic("imu"), sensor_qos);
+    imu_pub_ = make_publisher<sensor_msgs::msg::Imu>(topic("imu"), imu_qos);
   }
-  gyro_pub_ = make_publisher<sensor_msgs::msg::Imu>(topic("gyro/sample"), sensor_qos);
-  accel_pub_ = make_publisher<sensor_msgs::msg::Imu>(topic("accel/sample"), sensor_qos);
+  gyro_pub_ = make_publisher<sensor_msgs::msg::Imu>(topic("gyro/sample"), imu_qos);
+  accel_pub_ = make_publisher<sensor_msgs::msg::Imu>(topic("accel/sample"), imu_qos);
   gyro_info_pub_ =
       make_publisher<windwiz_camera_msgs::msg::IMUInfo>(topic("gyro/imu_info"), latched);
   accel_info_pub_ =
@@ -148,8 +150,9 @@ void CameraNodeImpl<BaseNode>::create_publishers() {
       make_publisher<windwiz_camera_msgs::msg::Extrinsics>(topic("extrinsics/depth_to_right"), latched);
 
   for (const auto* stream : {"left", "right", "color", "depth", "imu"}) {
-    metadata_pubs_[stream] =
-        make_publisher<windwiz_camera_msgs::msg::Metadata>(topic(std::string(stream) + "/metadata"), sensor_qos);
+    const bool imu_metadata = std::string(stream) == "imu";
+    metadata_pubs_[stream] = make_publisher<windwiz_camera_msgs::msg::Metadata>(
+        topic(std::string(stream) + "/metadata"), imu_metadata ? imu_qos : sensor_qos);
   }
 
   diagnostics_pub_ = make_publisher<diagnostic_msgs::msg::DiagnosticArray>("/diagnostics", 10);
